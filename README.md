@@ -6,7 +6,7 @@
 
 **A four-category image benchmark for smoke detection under foggy conditions**
 
-[Overview](#overview) · [Image examples](#image-examples) · [Statistics and splits](#dataset-statistics-and-splits) · [Data access](#data-access) · [Citation](#citation) · [中文说明](README_zh-CN.md)
+[Model](#hprm-former-model) · [Overview](#overview) · [Image examples](#image-examples) · [Statistics and splits](#dataset-statistics-and-splits) · [Data access](#data-access) · [Citation](#citation) · [中文说明](README_zh-CN.md)
 
 </div>
 
@@ -17,6 +17,27 @@ This repository provides the dataset overview, representative images, partition 
 <img src="assets/graphical-abstract.png" alt="Conceptual application workflow for image-level smoke detection under foggy conditions" width="100%">
 
 *Conceptual application workflow. Displayed confidence values are illustrative.*
+
+## HPRM-Former model
+
+The [PyTorch implementation](models/hprm_former.py) includes the region heterogeneity-aware scale router (RHASR), the ambiguity-calibrated prototype routing mixer (ACPRM), the consensus–disagreement memory fusion module (CDMF), and the four-class classification head used for FSBench-40K.
+
+From the repository root, run the following example in an environment with PyTorch installed. It uses random initialization and a synthetic RGB input to demonstrate the model interface.
+
+```python
+import torch
+from models import HPRMformer
+
+model = HPRMformer(num_classes=4).eval()
+image = torch.randn(1, 3, 224, 224)
+
+with torch.inference_mode():
+    logits = model(image)
+
+print(logits.shape)  # torch.Size([1, 4])
+```
+
+For the FSBench-40K experiment, the output columns correspond to `Fog`, `Normal`, `Smoke`, and `SmokeFog`, in that order.
 
 ## Overview
 
