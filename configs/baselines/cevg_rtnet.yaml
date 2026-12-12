@@ -16,26 +16,46 @@ num_classes: 4
 initialization: random
 
 features:
-  stem: {out_channels: 16, kernel: 3, stride: 2}
+  backbone_scale: m
+  stem: {out_channels: 64, kernel: 3, stride: 2}
   stages:
     order: [SCPP_Conv, HRFA]
-    scpp_channels: [32, 64, 128, 256]
+    scpp_channels: [128, 256, 512, 512]
     scpp_kernel: 3
     scpp_stride: 2
-    hrfa_channels: [64, 128, 128, 256]
+    hrfa_channels: [256, 512, 512, 512]
     enhanced_mode: [false, false, true, true]
     reduction_ratio: 0.25
-  final_modules: [SPPF, DRFE, C2PSA, BatchNorm2d]
+  final_modules: [SPPF, DRFE, C2PSA]
   sppf_kernel: 5
   drfe: {recursions: 2, reduction: 16}
   c2psa_blocks: 1
+  output_levels: [P2, P3, P4, P5]
   detection_head: false
+
+fusion:
+  type: top_down_feature_pyramid
+  input_channels: [256, 512, 512, 512]
+  output_channels: 256
+  lateral_kernel: 1
+  upsampling: nearest
+  merge: addition
+  refinement:
+    type: residual_convolution
+    hidden_channels: [512, 256, 256, 256]
+    kernel: 3
+    activation: SiLU
+    normalization: BatchNorm2d
 
 pooling:
   type: global_average
   axes: [height, width]
+  per_level: true
+
 classifier:
-  operations: [flatten, linear]
+  normalization: LayerNorm
+  aggregation: adaptive_scale_weighting
+  weight_activation: softmax
+  operations: [linear]
   in_features: 256
-  dropout: 0.0
   out_features: 4

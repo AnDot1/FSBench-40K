@@ -1,8 +1,8 @@
-# Image classification baselines
+# Baseline configurations for four-class image classification
 
-The 19 YAML files in [baselines](baselines/) follow the row order of Appendix A, Table A1. Each describes the input, model variant, feature extraction, pooling and image classifier for a four-class task. The reference numbers follow the manuscript.
+The [19 YAML files](baselines/) document the authors’ model configurations for the four-class baseline experiments in the HPRM-Former study. The models follow the order of Table A1 in Appendix A. Each `reference` identifies the corresponding publication in the manuscript.
 
-These specifications combine Appendix A with the available model implementations. They describe the four-class architecture and its input and output interfaces. The YAML files are reference documents, so an upstream training program may require different field names. They do not establish which source revision or profiling settings produced a historical run.
+Each file specifies the model variant, initialization, input format, feature extraction, pooling and classifier. The [shared training protocol](#shared-training-protocol) applies to the trainable parameters of each model.
 
 ## Model index
 
@@ -12,13 +12,13 @@ These specifications combine Appendix A with the available model implementations
 | 2 | [RepViT](baselines/repvit_m2_3.yaml) | Stage layout and squeeze-and-excitation blocks |
 | 3 | [FireNet](baselines/firenet.yaml) | Layer sizes, pooling and the 84.08 M parameter check |
 | 4 | [EdgeViT](baselines/edgevit_s.yaml) | Local and global mixing at four scales |
-| 5 | [WA-YOLO](baselines/wa_yolo.yaml) | Wavelet and SimAM features with a gated merge |
+| 5 | [WA-YOLO](baselines/wa_yolo.yaml) | Wavelet and SimAM features, P2–P5 fusion and a 128-dimensional classifier input |
 | 6 | [EfficientAtt](baselines/efficientatt.yaml) | Three VGG branches and a learned sum of class scores |
 | 7 | [DeepSmoke](baselines/deepsmoke.yaml) | EfficientNet-B5 scaling and classification head |
-| 8 | [CCPE-Swin](baselines/ccpe_swin.yaml) | Horizontal and vertical contrast before Swin stages |
+| 8 | [CCPE-Swin](baselines/ccpe_swin.yaml) | Cross-contrast patch embedding, P3–P5 fusion and separate 384-to-640 projections |
 | 9 | [EfficientViT](baselines/efficientvit_m5.yaml) | Stage depths and cascaded group attention |
 | 10 | [SwiftFormer](baselines/swiftformer_l3.yaml) | Additive attention at the end of each stage |
-| 11 | [CEVG-RTNet](baselines/cevg_rtnet.yaml) | Feature alignment and recursive enhancement |
+| 11 | [CEVG-RTNet](baselines/cevg_rtnet.yaml) | Medium backbone, P2–P5 fusion and a 256-dimensional classifier input |
 | 12 | [MASFNet-Cls](baselines/masfnet_cls.yaml) | P5 and P4 pooling with the detection heads removed |
 | 13 | [SmokeRS2025](baselines/smokers2025.yaml) | YOLO11s with image-level pooling of class scores across three scales |
 | 14 | [Chaturvedi2024](baselines/chaturvedi2024.yaml) | Convolutional and token paths with additive fusion |
@@ -34,17 +34,26 @@ These specifications combine Appendix A with the available model implementations
 - The output is one vector of four logits per image. For FSBench-40K the class order is `Fog`, `Normal`, `Smoke`, `SmokeFog`. Use the corresponding dataset label map when training separately on IIITDMJ or UIW.
 - For the FSBench-40K warning analysis, predictions of either `Smoke` or `SmokeFog` trigger a warning. A swap between those two labels changes the four-class prediction while preserving the warning.
 
-## Reading the specifications
+## Model configurations
 
-Stage lists run from the input toward the classifier. Spatial pooling averages or maximizes over height and width for each channel. Token pooling averages the token sequence. For multiple branches, each file specifies the fusion operation and the order of concatenation when applicable.
+The `implementation` field distinguishes classification architectures, adaptations of other tasks and cascaded models. Stage lists follow the order of the forward pass. The `pooling` and `classifier` fields describe how each model converts its features into four class scores.
 
-The `implementation` field identifies a classification architecture, a task adaptation or a cascade. For adapted networks, the citation identifies the design source. The project-specific readout appears under `pooling` and `classifier`. In particular, the WA-YOLO, CCPE-Swin and CEVG-RTNet entries describe the available classifier implementations. Their model sizes should be checked against the exact run artifacts before making a numerical comparison.
+### Multi-scale classifiers
+
+WA-YOLO and CEVG-RTNet use levels P2–P5. CCPE-Swin uses P3–P5. The channel lists in `fusion` follow this level order, from the highest spatial resolution to the lowest.
+
+1. A 1×1 convolution at each level aligns the channel dimensions. The top-down path upsamples each deeper feature map by nearest-neighbor interpolation and adds it to the next finer map.
+2. A residual block with 3×3 convolutions, batch normalization and SiLU refines each level. Global average pooling produces one vector per level.
+3. CCPE-Swin projects each 384-dimensional vector to 640 dimensions using a separate bias-free linear layer for each level. WA-YOLO and CEVG-RTNet retain the pooled dimensions of 128 and 256, respectively.
+4. After LayerNorm, a shared linear layer scores each level. A softmax over levels produces image-specific weights. The final linear classifier maps the weighted sum of the vectors to four logits.
+
+### SmokeRS2025
 
 The [SmokeRS2025 entry](baselines/smokers2025.yaml) describes how we adapted YOLO11s for image classification. We retain the detection head and apply global average pooling to each class’s pre-sigmoid scores at P3, P4 and P5. We then average the three scales with equal weights to obtain one score per class. Box regression outputs do not enter the classification decision.
 
 ## Shared training protocol
 
-The following settings summarize Section 5.1. The [cascade configuration](baselines/mb_taylorformer_v2_b.yaml) specifies the frozen front end, image conversion and trainable classifier.
+Section 5.1 describes the training and evaluation protocol. In the [MB-TaylorFormer cascade](baselines/mb_taylorformer_v2_b.yaml), the pretrained dehazer stays frozen in evaluation mode throughout training. Only the EMOv2-5M classifier is optimized.
 
 | Setting | Value |
 |---|---|
@@ -61,8 +70,8 @@ The following settings summarize Section 5.1. The [cascade configuration](baseli
 
 ## Structural checks
 
-Each configuration was checked against a forward pass with a synthetic RGB input of shape `[1, 3, 224, 224]` and an output of shape `[1, 4]`. This check covers the network interface only. Accuracy and latency require the trained weights and their evaluation environment.
+For a single RGB input of shape `[1, 3, 224, 224]`, each classifier returns logits of shape `[1, 4]`. A forward pass with synthetic data checks the input and output dimensions. Accuracy and timing measurements use separate evaluation procedures.
 
-[FireNet](baselines/firenet.yaml) includes layer counts so its total can be checked by hand. [MB-TaylorFormer](baselines/mb_taylorformer_v2_b.yaml) lists the dehazer and classifier separately. The component profile records the raw operation and parameter counts returned by THOP. Its module-based parameter count can differ from a direct sum over all model tensors. Keep the profiler convention fixed when comparing architectures.
+The [FireNet configuration](baselines/firenet.yaml) lists the parameter counts by layer. The [MB-TaylorFormer configuration](baselines/mb_taylorformer_v2_b.yaml) reports the dehazer and classifier separately. Its `component_profile` records the operation and parameter counts returned by THOP. THOP counts parameters by module, so its totals can differ from a direct sum over registered tensors.
 
 For the separate HPRM-Former deployment protocol, see [Inference and deployment](../docs/INFERENCE.md).

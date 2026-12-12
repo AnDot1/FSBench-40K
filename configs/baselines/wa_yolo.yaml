@@ -34,17 +34,36 @@ features:
     second_branch: SimAM
     gate: sigmoid_of_single_channel_1x1_conv
     merge: "gate * wavelet_features + (1 - gate) * SimAM_features"
-  final_modules: [SPPF, TDSE, BatchNorm2d]
+  final_modules: [SPPF, TDSE]
   sppf_kernel: 5
   tdse_dilations: [2, 4]
+  output_levels: [P2, P3, P4, P5]
   detection_neck: false
   detection_head: false
+
+fusion:
+  type: top_down_feature_pyramid
+  input_channels: [64, 128, 128, 256]
+  output_channels: 128
+  lateral_kernel: 1
+  upsampling: nearest
+  merge: addition
+  refinement:
+    type: residual_convolution
+    hidden_channels: [48, 64, 128, 256]
+    kernel: 3
+    activation: SiLU
+    normalization: BatchNorm2d
 
 pooling:
   type: global_average
   axes: [height, width]
+  per_level: true
+
 classifier:
-  operations: [flatten, linear]
-  in_features: 256
-  dropout: 0.0
+  normalization: LayerNorm
+  aggregation: adaptive_scale_weighting
+  weight_activation: softmax
+  operations: [linear]
+  in_features: 128
   out_features: 4

@@ -37,13 +37,39 @@ features:
     alternating_shifts: [0, 3]
     mlp_ratio: 4.0
     drop_path_rate: 0.2
+  output_levels: [P3, P4, P5]
+  output_norm: LayerNorm
   detection_head: false
-  final_norm: LayerNorm
+
+fusion:
+  type: top_down_feature_pyramid
+  input_channels: [192, 384, 768]
+  output_channels: 384
+  lateral_kernel: 1
+  upsampling: nearest
+  merge: addition
+  refinement:
+    type: residual_convolution
+    hidden_channels: [224, 384, 416]
+    kernel: 3
+    activation: SiLU
+    normalization: BatchNorm2d
 
 pooling:
-  type: token_mean
-  include_class_token: false
+  type: global_average
+  axes: [height, width]
+  per_level: true
+
 classifier:
+  projection:
+    type: linear
+    shared: false
+    in_features: 384
+    out_features: 640
+    bias: false
+  normalization: LayerNorm
+  aggregation: adaptive_scale_weighting
+  weight_activation: softmax
   operations: [linear]
-  in_features: 768
+  in_features: 640
   out_features: 4
