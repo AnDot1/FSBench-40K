@@ -1,0 +1,56 @@
+schema_version: 1
+appendix_a_row: 14
+model: "Chaturvedi2024"
+variant: "MobileNetV2 convolution-transformer classifier"
+reference:
+  number: 46
+  work: "Chaturvedi et al. (2024). Ultra-Lightweight Convolution-Transformer Network for Early Fire Smoke Detection."
+implementation: adapted
+input:
+  format: NCHW
+  channels: 3
+  size: [224, 224]
+  color: RGB
+  normalization: imagenet
+num_classes: 4
+initialization: random
+
+features:
+  input_adapter: undo_imagenet_normalization_then_scale_rgb_to_minus1_1
+  shared_front_end:
+    backbone: MobileNetV2_prefix
+    stem: {out_channels: 32, kernel: 3, stride: 2}
+    bottleneck_outputs: [16, 24]
+    bottleneck_strides: [1, 2]
+    expansion_channels: 144
+    output_shape_chw: [144, 56, 56]
+  cnn:
+    blocks: [residual_conv, residual_depthwise, residual_conv, residual_depthwise]
+    channels: 64
+    spatial_kernel: 3
+    stride: 1
+  transformer:
+    patch_size: 7
+    patch_stride: 7
+    token_count: 64
+    patch_projection: [7056, 32]
+    learned_position_embedding: true
+    depth: 4
+    heads: 4
+    head_dim: 8
+    mlp_dimensions: [32, 64, 32]
+    dropout: 0.0
+
+pooling:
+  cnn: global_max
+  transformer: flatten_all_tokens
+classifier:
+  cnn_dense: [64, 64, 32, 16]
+  transformer_dense: [2048, 64, 32, 16]
+  branch_activation: ReLU
+  fusion: elementwise_sum
+  fusion_dense: [16, 16, 8]
+  fusion_activation: ReLU
+  operations: [linear]
+  in_features: 8
+  out_features: 4

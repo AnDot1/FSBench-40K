@@ -1,0 +1,41 @@
+schema_version: 1
+appendix_a_row: 11
+model: "CEVG-RTNet"
+variant: "CEVG-RTNet image classifier"
+reference:
+  number: 43
+  work: "Wang and Yan (2026). CEVG-RTNet: A Real-Time Architecture for Robust Forest Fire Smoke Detection in Complex Environments."
+implementation: adapted
+input:
+  format: NCHW
+  channels: 3
+  size: [224, 224]
+  color: RGB
+  normalization: imagenet
+num_classes: 4
+initialization: random
+
+features:
+  stem: {out_channels: 16, kernel: 3, stride: 2}
+  stages:
+    order: [SCPP_Conv, HRFA]
+    scpp_channels: [32, 64, 128, 256]
+    scpp_kernel: 3
+    scpp_stride: 2
+    hrfa_channels: [64, 128, 128, 256]
+    enhanced_mode: [false, false, true, true]
+    reduction_ratio: 0.25
+  final_modules: [SPPF, DRFE, C2PSA, BatchNorm2d]
+  sppf_kernel: 5
+  drfe: {recursions: 2, reduction: 16}
+  c2psa_blocks: 1
+  detection_head: false
+
+pooling:
+  type: global_average
+  axes: [height, width]
+classifier:
+  operations: [flatten, linear]
+  in_features: 256
+  dropout: 0.0
+  out_features: 4

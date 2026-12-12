@@ -1,0 +1,40 @@
+schema_version: 1
+appendix_a_row: 12
+model: "MASFNet-Cls"
+variant: "MASFNet classifier (phi = 0)"
+reference:
+  number: 44
+  work: "Liu et al. (2025). MASFNet: Multiscale Adaptive Sampling Fusion Network for Object Detection in Adverse Weather. https://doi.org/10.1109/TGRS.2025.3558541"
+implementation: adapted
+input:
+  format: NCHW
+  channels: 3
+  size: [224, 224]
+  color: RGB
+  normalization: imagenet
+num_classes: 4
+initialization: random
+
+features:
+  input_adapter: undo_imagenet_normalization_to_rgb_0_1
+  backbone: darknet53_tiny
+  phi: 0
+  optional_attention: false
+  backbone_channels: [256, 512]
+  p5_projection: {kernel: 1, in_channels: 512, out_channels: 256}
+  p4_fusion:
+    branches: [nearest_neighbor_upsampling, CARAFE]
+    channels_per_branch: 128
+    merge: add_then_concatenate_with_256_channel_backbone_feature
+  removed_detection_heads: [P5, P4]
+  output_channels: {P5: 256, P4: 384}
+
+pooling:
+  type: global_average
+  per_level: true
+  concatenate_in_order: [P5, P4]
+classifier:
+  operations: [linear]
+  in_features: 640
+  dropout: 0.0
+  out_features: 4

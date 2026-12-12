@@ -1,0 +1,42 @@
+schema_version: 1
+appendix_a_row: 16
+model: "Inceptionformer"
+variant: "Inception Transformer Small (iFormer-S)"
+reference:
+  number: 47
+  work: "Si et al. (2022). Inception Transformer."
+implementation: classification
+input:
+  format: NCHW
+  channels: 3
+  size: [224, 224]
+  color: RGB
+  normalization: imagenet
+num_classes: 4
+initialization: random
+
+features:
+  mixer: inception_high_and_low_frequency
+  stages:
+    channels: [96, 192, 320, 384]
+    depths: [3, 3, 9, 3]
+    heads: [3, 6, 10, 12]
+    low_frequency_heads_per_block:
+      stage_1: [1, 1, 1]
+      stage_2: [3, 3, 3]
+      stage_3: [7, 7, 7, 7, 9, 9, 9, 9, 9]
+      stage_4: [11, 11, 11]
+    mixer_pool_sizes: [2, 2, 1, 1]
+    mlp_ratio: 4
+    qkv_bias: true
+  layer_scale_init: 0.000001
+  final_norm: LayerNorm
+  norm_epsilon: 0.000001
+
+pooling:
+  type: token_mean
+  include_class_token: false
+classifier:
+  operations: [linear]
+  in_features: 384
+  out_features: 4

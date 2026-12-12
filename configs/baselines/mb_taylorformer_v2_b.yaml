@@ -1,0 +1,73 @@
+schema_version: 1
+appendix_a_row: 19
+model: "MB-TaylorFormer"
+variant: "MB-TaylorFormer V2-B followed by EMOv2-5M"
+reference:
+  number: 50
+  work: "Jin et al. (2025). MB-TaylorFormer V2: Improved Multi-Branch Linear Transformer Expanded by Taylor Formula for Image Restoration. https://doi.org/10.1109/TPAMI.2025.3559891"
+implementation: cascade
+input:
+  format: NCHW
+  channels: 3
+  size: [224, 224]
+  color: RGB
+  normalization: imagenet
+num_classes: 4
+initialization: frozen_dehazer_random_classifier
+
+features:
+  dehazer:
+    variant: MB-TaylorFormer V2-B
+    checkpoint: OTS-B.pth
+    checkpoint_key: params
+    checkpoint_sha256: "1417fdcb4ae9eeeba6d13ccd37f79a3889ceda3f32daa0636001cb096ec3ba25"
+    input_channels: 3
+    output_channels: 3
+    channels: [24, 48, 72, 96]
+    blocks: [2, 3, 3, 4]
+    refinement_blocks: 4
+    heads: [1, 2, 4, 8]
+    paths: [2, 2, 2, 2]
+    ffn_expansion: 2.66
+    layer_norm: WithBias
+    bias: false
+    qk_norm: 0.5
+    offset_clamp: [-3, 3]
+    frozen: true
+    mode_during_training: eval
+    precision: float32
+  interface:
+    before_dehazing: undo_imagenet_normalization_to_rgb_0_1
+    restored_shape_chw: [3, 224, 224]
+    clamp_restored_rgb: [0.0, 1.0]
+    before_classification: apply_imagenet_normalization
+  encoder:
+    variant: EMOv2-5M
+    reference_number: 48
+    config: emov2_5m.yaml
+    initialization: random
+    trainable: true
+
+pooling:
+  type: global_average
+  axes: [height, width]
+  position: after_emov2_final_norm
+classifier:
+  operations: [linear]
+  in_features: 288
+  out_features: 4
+  output_key: out
+
+training:
+  update: EMOv2-5M_only
+  optimizer: AdamW
+  epochs: 100
+  initial_lr: 0.001
+  batch_size: 128
+
+# The parameter field here follows the profiler's module accounting.
+component_profile:
+  tool: "thop.profile 0.1.1-2209072238"
+  input_shape_nchw: [1, 3, 224, 224]
+  dehazer: {profiled_params: 2615556, thop_ops: 24015664954}
+  classifier: {profiled_params: 4835932, thop_ops: 906499584}

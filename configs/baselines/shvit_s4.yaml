@@ -1,0 +1,40 @@
+schema_version: 1
+appendix_a_row: 1
+model: "SHViT"
+variant: "SHViT-S4"
+reference:
+  number: 37
+  work: "Yun and Ro (2024). SHViT: Single-Head Vision Transformer with Memory Efficient Macro Design."
+implementation: classification
+input:
+  format: NCHW
+  channels: 3
+  size: [224, 224]
+  color: RGB
+  normalization: imagenet
+num_classes: 4
+initialization: random
+
+features:
+  stem:
+    channels: [28, 56, 112, 224]
+    kernel: 3
+    strides: [2, 2, 2, 2]
+  stages:
+    channels: [224, 336, 448]
+    depths: [4, 7, 6]
+    mixers: [identity, single_head_self_attention, single_head_self_attention]
+    partial_channels: [48, 72, 96]
+    query_key_dims: [16, 16, 16]
+    ffn_expansion: 2
+    downsample_between_stages: 2
+  output: stage_3
+
+pooling:
+  type: global_average
+  axes: [height, width]
+classifier:
+  operations: [flatten, BatchNorm1d, linear]
+  in_features: 448
+  out_features: 4
+  distillation: false

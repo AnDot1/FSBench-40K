@@ -1,0 +1,40 @@
+schema_version: 1
+appendix_a_row: 15
+model: "EfficientFormer"
+variant: "EfficientFormerV2-L"
+reference:
+  number: 15
+  work: "Li et al. (2023). Rethinking Vision Transformers for MobileNet Size and Speed."
+implementation: classification
+input:
+  format: NCHW
+  channels: 3
+  size: [224, 224]
+  color: RGB
+  normalization: imagenet
+num_classes: 4
+initialization: random
+
+features:
+  stages:
+    channels: [40, 80, 192, 384]
+    depths: [5, 5, 15, 10]
+    attention_ffn_blocks_at_end: [0, 0, 6, 6]
+    expansion_ratios:
+      stage_1: [4, 4, 4, 4, 4]
+      stage_2: [4, 4, 4, 4, 4]
+      stage_3: [4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4]
+      stage_4: [4, 4, 4, 3, 3, 3, 3, 4, 4, 4]
+    transition: {kernel: 3, stride: 2, padding: 1}
+  drop_path_rate: 0.1
+  layer_scale_init: 0.00001
+  final_norm: BatchNorm2d
+
+pooling:
+  type: global_average
+  axes: [height, width]
+classifier:
+  operations: [linear]
+  in_features: 384
+  out_features: 4
+  distillation: false

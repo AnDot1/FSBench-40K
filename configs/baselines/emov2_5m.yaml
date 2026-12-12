@@ -1,0 +1,44 @@
+schema_version: 1
+appendix_a_row: 17
+model: "EfficientModel-v2"
+variant: "EMOv2-5M (5x5 hybrid)"
+reference:
+  number: 48
+  work: "Zhang et al. (2025). EMOv2: Pushing 5M Vision Model Frontier. https://doi.org/10.1109/TPAMI.2025.3596776"
+implementation: classification
+input:
+  format: NCHW
+  channels: 3
+  size: [224, 224]
+  color: RGB
+  normalization: imagenet
+num_classes: 4
+initialization: random
+
+features:
+  block: iiRMB
+  stages:
+    channels: [48, 72, 160, 288]
+    depths: [3, 3, 9, 3]
+    expansion_ratios: [2, 3, 4, 4]
+    normalization: [BatchNorm2d, BatchNorm2d, LayerNorm2d, LayerNorm2d]
+    activation: [SiLU, SiLU, GELU, GELU]
+    depthwise_kernels: [5, 5, 5, 5]
+    head_dims: [16, 24, 32, 32]
+    window_sizes: [7, 7, 7, 7]
+    hybrid_eopss: [[0], [0], [3], [3]]
+    projection_kernels: [1, 1, 1, 1]
+    projection_groups: [1, 1, 1, 1]
+  qkv_bias: true
+  drop_path_rate: 0.05
+  layer_scale_init: 0.000001
+  final_norm: LayerNorm2d
+
+pooling:
+  type: global_average
+  axes: [height, width]
+classifier:
+  operations: [linear]
+  in_features: 288
+  out_features: 4
+  output_key: out

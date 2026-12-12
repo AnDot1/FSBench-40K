@@ -1,0 +1,48 @@
+schema_version: 1
+appendix_a_row: 13
+model: "SmokeRS2025"
+variant: "YOLO11s with image-level score pooling"
+reference:
+  number: 45
+  work: "Szczepański (2025). Improving UAV-Based Detection of Low-Emission Smoke with an Advanced Dataset Generation Pipeline. https://doi.org/10.3390/rs17061004"
+implementation: reconstruction
+input:
+  format: NCHW
+  channels: 3
+  size: [224, 224]
+  color: RGB
+  normalization: imagenet
+num_classes: 4
+initialization: random
+
+provenance:
+  reference_task: UAV smoke detection
+  reference_detectors: [YOLO11n, YOLO11s]
+  scope: "The image-level readout below is a reconstruction of the Appendix A adaptation."
+  framework_for_reconstruction: ultralytics
+  framework_version: "8.3.107"
+  architecture_file: yolo11s.yaml
+
+features:
+  backbone: YOLO11s
+  neck: multiscale_feature_pyramid
+  levels: [P3, P4, P5]
+  strides: [8, 16, 32]
+  grid_sizes: [28, 14, 7]
+  detection_head: retained
+  class_channels_per_level: 4
+  input_to_pool: raw_class_logits_before_sigmoid
+  include_box_regression_in_scores: false
+  non_maximum_suppression: false
+
+pooling:
+  type: global_average
+  per_level: true
+  axes: [height, width]
+classifier:
+  operations: [arithmetic_mean_across_levels]
+  levels: [P3, P4, P5]
+  weights: equal
+  out_features: 4
+  additional_linear_layer: false
+  note: "The retained box branch has no effect on the image logits or the classification loss."

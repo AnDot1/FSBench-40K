@@ -1,0 +1,46 @@
+schema_version: 1
+appendix_a_row: 3
+model: "FireNet"
+variant: "FireNet (PyTorch adaptation)"
+reference:
+  number: 13
+  work: "Dunnings and Breckon (2018). Experimentally Defined Convolutional Neural Network Architecture Variants for Non-Temporal Real-Time Fire Detection."
+implementation: adapted
+input:
+  format: NCHW
+  channels: 3
+  size: [224, 224]
+  color: RGB
+  normalization: imagenet
+num_classes: 4
+initialization: random
+
+features:
+  block_order: [Conv2d, BatchNorm2d, ReLU, MaxPool2d]
+  conv_bias: true
+  batch_norm_affine: true
+  blocks:
+    - {in_channels: 3, out_channels: 64, kernel: 5, stride: 4, padding: 2}
+    - {in_channels: 64, out_channels: 128, kernel: 4, stride: 1, padding: 2}
+    - {in_channels: 128, out_channels: 256, kernel: 1, stride: 1, padding: 0}
+  output_shape_chw: [256, 8, 8]
+
+pooling:
+  type: max
+  placement: after_each_relu
+  kernel: 3
+  stride: 2
+  padding: 1
+  output_sizes: [28, 15, 8]
+classifier:
+  operations: [flatten, linear, Tanh, Dropout, linear, Tanh, Dropout, linear]
+  in_features: 16384
+  hidden_features: [4096, 4096]
+  dropout_rates: [0.5, 0.5]
+  bias: true
+  out_features: 4
+
+parameter_check:
+  conv_and_batch_norm: 169984
+  linear_layers: [67112960, 16781312, 16388]
+  total: 84080644

@@ -1,0 +1,43 @@
+schema_version: 1
+appendix_a_row: 7
+model: "DeepSmoke"
+variant: "EfficientNet-B5 image classifier"
+reference:
+  number: 11
+  work: "Khan et al. (2021). DeepSmoke: Deep Learning Model for Smoke Detection and Segmentation in Outdoor Environments."
+implementation: adapted
+input:
+  format: NCHW
+  channels: 3
+  size: [224, 224]
+  color: RGB
+  normalization: imagenet
+num_classes: 4
+initialization: random
+
+features:
+  backbone: EfficientNet-B5
+  width_coefficient: 1.6
+  depth_coefficient: 2.2
+  channel_divisor: 8
+  stem: {base_channels: 32, kernel: 3, stride: 2}
+  stages:
+    block: MBConv
+    base_channels: [16, 24, 40, 80, 112, 192, 320]
+    base_repeats: [1, 2, 2, 3, 3, 4, 1]
+    repeats_after_scaling: [3, 5, 5, 7, 7, 9, 3]
+    kernels: [3, 3, 5, 3, 5, 5, 3]
+    first_block_strides: [1, 2, 2, 2, 1, 2, 1]
+    expansion_ratios: [1, 6, 6, 6, 6, 6, 6]
+    squeeze_excitation: true
+  drop_connect_rate: 0.2
+  top_projection: {kernel: 1, out_channels: 2048}
+
+pooling:
+  type: global_average
+  axes: [height, width]
+classifier:
+  operations: [flatten, Dropout, linear]
+  dropout: 0.4
+  in_features: 2048
+  out_features: 4

@@ -1,0 +1,49 @@
+schema_version: 1
+appendix_a_row: 8
+model: "CCPE-Swin"
+variant: "Swin-T with cross-contrast patch embedding"
+reference:
+  number: 41
+  work: "Wang et al. (2025). Wildfire Smoke Detection System: Model Architecture, Training Mechanism, and Dataset."
+implementation: adapted
+input:
+  format: NCHW
+  channels: 3
+  size: [224, 224]
+  color: RGB
+  normalization: imagenet
+num_classes: 4
+initialization: random
+
+features:
+  backbone: Swin-T
+  patch_embedding:
+    kernel: 4
+    stride: 4
+    projection_channels: 48
+    contrast_order: [horizontal, vertical]
+    contrast_steps: [1, 2, 4, 8, 16, 32, 64, 128]
+    contrast_channels_per_step: 1
+    contrast_kernel: 3
+    activation: Mish
+    merge: concatenate_projection_and_contrast
+    out_channels: 96
+    norm: LayerNorm
+  stages:
+    channels: [96, 192, 384, 768]
+    depths: [2, 2, 6, 2]
+    attention_heads: [3, 6, 12, 24]
+    window_size: 7
+    alternating_shifts: [0, 3]
+    mlp_ratio: 4.0
+    drop_path_rate: 0.2
+  detection_head: false
+  final_norm: LayerNorm
+
+pooling:
+  type: token_mean
+  include_class_token: false
+classifier:
+  operations: [linear]
+  in_features: 768
+  out_features: 4

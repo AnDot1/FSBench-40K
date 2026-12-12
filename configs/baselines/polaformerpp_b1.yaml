@@ -1,0 +1,38 @@
+schema_version: 1
+appendix_a_row: 18
+model: "PolaFormer++-B1"
+variant: "PolaFormer++ B1"
+reference:
+  number: 49
+  work: "Meng et al. (2026). PolaFormer++: Polarity-Aware Linear Attention With Channel-Wise Spikiness. https://doi.org/10.1109/TPAMI.2026.3723414"
+implementation: classification
+input:
+  format: NCHW
+  channels: 3
+  size: [224, 224]
+  color: RGB
+  normalization: imagenet
+num_classes: 4
+initialization: random
+
+features:
+  stages:
+    channels: [32, 64, 192, 384]
+    depths: [2, 2, 4, 2]
+    heads: [1, 2, 6, 12]
+    attention: [polarity_aware_linear, polarity_aware_linear, self_attention, self_attention]
+    mlp_ratios: [3.5, 3.5, 3.5, 3.5]
+    layer_scale_init: [1, 1, 1, 1]
+    transition: patch_merging
+  drop_path_rate: 0.1
+  projection: {kernel: 1, in_channels: 384, out_channels: 2048}
+  final_modules: [BatchNorm2d, Swish]
+
+pooling:
+  type: global_average
+  axes: [height, width]
+  keep_dimensions: true
+classifier:
+  operations: [conv_1x1, flatten]
+  in_channels: 2048
+  out_features: 4

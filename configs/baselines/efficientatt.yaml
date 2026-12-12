@@ -1,0 +1,49 @@
+schema_version: 1
+appendix_a_row: 6
+model: "EfficientAtt"
+variant: "VGG16 attention fusion"
+reference:
+  number: 29
+  work: "He et al. (2021). Efficient Attention-Based Deep Fusion CNN for Smoke Detection in Fog Environment."
+implementation: adapted
+input:
+  format: NCHW
+  channels: 3
+  size: [224, 224]
+  color: RGB
+  normalization: imagenet
+num_classes: 4
+initialization: random
+
+features:
+  backbone: VGG16
+  conv_counts: [2, 2, 3, 3, 3]
+  channels: [64, 128, 256, 512, 512]
+  block_pool: {type: max, kernel: 2, stride: 2}
+  attention:
+    position: after_first_relu_in_block_2
+    order: [squeeze_excitation, spatial_attention]
+    se_reduction: 16
+    spatial_kernel: 7
+  taps: [block_3, block_4, block_5]
+  projections: {kernel: 1, out_channels: 256}
+  upsample: {mode: bilinear, scale: 2, align_corners: false}
+  top_down:
+    P5: projected_block_5
+    P4: "projected_block_4 + upsample(P5)"
+    P3: "projected_block_3 + upsample(P4)"
+  smoothing_kernel: 3
+  branch_order: [P5, P4, P3]
+
+pooling:
+  type: global_max
+  per_branch: true
+  before_pool: [conv_3x3_256, dropout]
+  dropout: 0.5
+classifier:
+  operations: [flatten_per_branch, independent_linear_per_branch, weighted_sum_of_logits]
+  in_features: 256
+  out_features: 4
+  trainable_scalar_weights: true
+  initial_weights: [1.0, 1.0, 1.0]
+  normalize_weights: false

@@ -1,0 +1,38 @@
+schema_version: 1
+appendix_a_row: 4
+model: "EdgeViT"
+variant: "EdgeViT-S"
+reference:
+  number: 39
+  work: "Pan et al. (2022). EdgeViTs: Competing Light-Weight CNNs on Mobile Devices with Vision Transformers."
+implementation: classification
+input:
+  format: NCHW
+  channels: 3
+  size: [224, 224]
+  color: RGB
+  normalization: imagenet
+num_classes: 4
+initialization: random
+
+features:
+  block: local_global_local
+  stages:
+    patch_sizes: [4, 2, 2, 2]
+    channels: [48, 96, 240, 384]
+    depths: [1, 2, 5, 3]
+    attention_heads: [1, 2, 5, 8]
+    head_dim: 48
+    spatial_reduction: [4, 2, 2, 1]
+    mlp_ratios: [4, 4, 4, 4]
+    qkv_bias: true
+  output: stage_4
+  final_norm: BatchNorm2d
+
+pooling:
+  type: global_average
+  axes: [height, width]
+classifier:
+  operations: [linear]
+  in_features: 384
+  out_features: 4

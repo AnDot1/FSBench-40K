@@ -1,0 +1,38 @@
+schema_version: 1
+appendix_a_row: 10
+model: "SwiftFormer"
+variant: "SwiftFormer-L3"
+reference:
+  number: 42
+  work: "Shaker et al. (2023). SwiftFormer: Efficient Additive Attention for Transformer-Based Real-Time Mobile Vision Applications."
+implementation: classification
+input:
+  format: NCHW
+  channels: 3
+  size: [224, 224]
+  color: RGB
+  normalization: imagenet
+num_classes: 4
+initialization: random
+
+features:
+  stem_channels: [32, 64]
+  stem_strides: [2, 2]
+  stages:
+    channels: [64, 128, 320, 512]
+    depths: [4, 4, 12, 6]
+    convolutional_blocks: [3, 3, 11, 5]
+    additive_attention_blocks_at_end: [1, 1, 1, 1]
+    mlp_ratio: 4
+    transition: {kernel: 3, stride: 2, padding: 1}
+  layer_scale_init: 0.00001
+  final_norm: BatchNorm2d
+
+pooling:
+  type: global_average
+  axes: [height, width]
+classifier:
+  operations: [linear]
+  in_features: 512
+  out_features: 4
+  distillation: false

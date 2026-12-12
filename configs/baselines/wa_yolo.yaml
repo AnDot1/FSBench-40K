@@ -1,0 +1,50 @@
+schema_version: 1
+appendix_a_row: 5
+model: "WA-YOLO"
+variant: "WA-YOLO image classifier"
+reference:
+  number: 40
+  work: "Chen et al. (2025). WA-YOLO: A Forest Fire Smoke Detection Method Based on Wavelet Convolution and SimAM."
+implementation: adapted
+input:
+  format: NCHW
+  channels: 3
+  size: [224, 224]
+  color: RGB
+  normalization: imagenet
+num_classes: 4
+initialization: random
+
+features:
+  width_multiplier: 0.25
+  depth_multiplier: 0.5
+  stem_channels: [16, 32]
+  stem_strides: [2, 2]
+  stages:
+    block: C3k2WTC
+    channels: [64, 128, 128, 256]
+    repeats: [1, 1, 1, 1]
+    use_c3k: [false, false, true, true]
+    expansion: [0.25, 0.25, 0.5, 0.5]
+    downsample_between_stages: 2
+  dynamic_selection:
+    wavelet: Haar
+    wavelet_levels: 1
+    wavelet_conv_kernel: 5
+    second_branch: SimAM
+    gate: sigmoid_of_single_channel_1x1_conv
+    merge: "gate * wavelet_features + (1 - gate) * SimAM_features"
+  final_modules: [SPPF, TDSE, BatchNorm2d]
+  sppf_kernel: 5
+  tdse_dilations: [2, 4]
+  detection_neck: false
+  detection_head: false
+
+pooling:
+  type: global_average
+  axes: [height, width]
+classifier:
+  operations: [flatten, linear]
+  in_features: 256
+  dropout: 0.0
+  out_features: 4
