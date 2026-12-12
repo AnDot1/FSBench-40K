@@ -20,6 +20,10 @@ HPRM-Former is an image-classification framework for smoke detection under foggy
 
 The memory is rebuilt for each input image; it is not a persistent video memory.
 
+## Inference and deployment
+
+The [PyTorch example](../README.md#hprm-former-model) shows how to run a forward pass. The [inference and deployment guide](INFERENCE.md) explains how the PyTorch and ONNX Runtime measurements were obtained, including the different GPU timing boundaries.
+
 ## Relationship to FSBench-40K
 
 FSBench-40K provides the four-category classification benchmark used in the associated research. The dataset can also support the evaluation of other classification methods under the same release and evaluation protocol.

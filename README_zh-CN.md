@@ -14,6 +14,8 @@
 
 图中为概念性应用流程，所示置信度用于示意。
 
+[HPRM-Former 使用示例](README.md#hprm-former-model)展示了模型的前向计算。实验设备、ONNX 导出设置、测速流程及 GPU 准确率见[推理与部署说明](docs/INFERENCE_zh-CN.md)。
+
 ## 任务与类别
 
 基准任务为单幅图像的四分类，根据可见烟雾和大气雾的状态区分四类图像，尤其关注烟与雾共存的 SmokeFog 类别。

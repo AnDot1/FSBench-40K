@@ -39,6 +39,8 @@ print(logits.shape)  # torch.Size([1, 4])
 
 For the FSBench-40K experiment, the output columns correspond to `Fog`, `Normal`, `Smoke`, and `SmokeFog`, in that order.
 
+See [Inference and deployment](docs/INFERENCE.md) for the hardware, ONNX export settings, timing procedure and GPU accuracy results reported in the paper.
+
 ## Overview
 
 The benchmark addresses a **single-image, four-category classification task**. The categories distinguish the presence of visible smoke and atmospheric fog, with **SmokeFog** specifically representing their coexistence. This supports both four-category evaluation and analysis of smoke-related warning errors.
