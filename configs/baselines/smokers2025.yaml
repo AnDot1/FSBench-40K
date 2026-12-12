@@ -5,7 +5,7 @@ variant: "YOLO11s with image-level score pooling"
 reference:
   number: 45
   work: "Szczepański (2025). Improving UAV-Based Detection of Low-Emission Smoke with an Advanced Dataset Generation Pipeline. https://doi.org/10.3390/rs17061004"
-implementation: reconstruction
+implementation: adapted
 input:
   format: NCHW
   channels: 3
@@ -18,8 +18,8 @@ initialization: random
 provenance:
   reference_task: UAV smoke detection
   reference_detectors: [YOLO11n, YOLO11s]
-  scope: "The image-level readout below is a reconstruction of the Appendix A adaptation."
-  framework_for_reconstruction: ultralytics
+  scope: "Four-class image classification using YOLO11s with score pooling across P3, P4 and P5."
+  framework: ultralytics
   framework_version: "8.3.107"
   architecture_file: yolo11s.yaml
 

@@ -20,7 +20,7 @@ These specifications combine Appendix A with the available model implementations
 | 10 | [SwiftFormer](baselines/swiftformer_l3.yaml) | Additive attention at the end of each stage |
 | 11 | [CEVG-RTNet](baselines/cevg_rtnet.yaml) | Feature alignment and recursive enhancement |
 | 12 | [MASFNet-Cls](baselines/masfnet_cls.yaml) | P5 and P4 pooling with the detection heads removed |
-| 13 | [SmokeRS2025](baselines/smokers2025.yaml) | YOLO11s score pooling, reconstructed for image classification |
+| 13 | [SmokeRS2025](baselines/smokers2025.yaml) | YOLO11s with image-level pooling of class scores across three scales |
 | 14 | [Chaturvedi2024](baselines/chaturvedi2024.yaml) | Convolutional and token paths with additive fusion |
 | 15 | [EfficientFormer](baselines/efficientformer_v2_l.yaml) | Per-block expansion ratios and attention stages |
 | 16 | [Inceptionformer](baselines/iformer_s.yaml) | Low-frequency heads for each block |
@@ -38,9 +38,9 @@ These specifications combine Appendix A with the available model implementations
 
 Stage lists run from the input toward the classifier. Spatial pooling averages or maximizes over height and width for each channel. Token pooling averages the token sequence. For multiple branches, each file specifies the fusion operation and the order of concatenation when applicable.
 
-The `implementation` field identifies a classification architecture, a task adaptation, a reconstruction or a cascade. For adapted networks, the citation identifies the design source. The project-specific readout appears under `pooling` and `classifier`. In particular, the WA-YOLO, CCPE-Swin and CEVG-RTNet entries describe the available classifier implementations. Their model sizes should be checked against the exact run artifacts before making a numerical comparison.
+The `implementation` field identifies a classification architecture, a task adaptation or a cascade. For adapted networks, the citation identifies the design source. The project-specific readout appears under `pooling` and `classifier`. In particular, the WA-YOLO, CCPE-Swin and CEVG-RTNet entries describe the available classifier implementations. Their model sizes should be checked against the exact run artifacts before making a numerical comparison.
 
-The [SmokeRS2025 entry](baselines/smokers2025.yaml) records a reconstruction using YOLO11s. It averages raw class scores within each scale and then weights the three scales equally. The original study evaluated detectors. The reconstructed readout has not been verified against the original training checkpoint.
+The [SmokeRS2025 entry](baselines/smokers2025.yaml) describes how we adapted YOLO11s for image classification. We retain the detection head and apply global average pooling to each class’s pre-sigmoid scores at P3, P4 and P5. We then average the three scales with equal weights to obtain one score per class. Box regression outputs do not enter the classification decision.
 
 ## Shared training protocol
 
