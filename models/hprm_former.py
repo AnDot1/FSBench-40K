@@ -190,10 +190,6 @@ class MetaFFN(nn.Module):
         return x
 
 
-# Backward compatibility for imports and full-model checkpoints.
-Mlp = MetaFFN
-
-
 class DownsampleEmbedding(nn.Module):
     """Combine a depthwise convolution branch and a strided pointwise shortcut."""
     def __init__(self, in_dim: int, out_dim: int, act_layer=nn.GELU):
@@ -383,7 +379,7 @@ class RHASRBlock(nn.Module):
     def __init__(
             self,
             dim: int,
-            mlp_ratio: float = 4.0,
+            meta_ffn_ratio: float = 4.0,
             drop: float = 0.0,
             drop_path: float = 0.0,
             act_layer=nn.GELU,
@@ -393,22 +389,22 @@ class RHASRBlock(nn.Module):
 
         self.router = (RegionHeterogeneityAwareScaleRouting(dim=dim, act_layer=act_layer, layer_scale_init_value=1e-3))
 
-        self.mlp = MetaFFN(
+        self.meta_ffn = MetaFFN(
             in_features=dim,
-            hidden_features=int(dim * mlp_ratio),
+            hidden_features=int(dim * meta_ffn_ratio),
             act_layer=act_layer,
             drop=drop,
             mid_conv=True
         )
 
-        self.mlp_scale = LayerScale2d(dim, layer_scale_init_value)
+        self.meta_ffn_scale = LayerScale2d(dim, layer_scale_init_value)
 
         self.drop_path = (DropPath(drop_path) if drop_path > 0 else nn.Identity())
 
     def forward(self, x):
         x = self.router(x)
 
-        x = x + self.drop_path(self.mlp_scale(self.mlp(x)))
+        x = x + self.drop_path(self.meta_ffn_scale(self.meta_ffn(x)))
 
         return x
 
@@ -559,7 +555,7 @@ class PrototypeRoutingBlock(nn.Module):
     def __init__(
             self,
             dim: int,
-            mlp_ratio: float = 4.0,
+            meta_ffn_ratio: float = 4.0,
             num_routes: int = 8,
             drop: float = 0.0,
             drop_path: float = 0.0,
@@ -576,9 +572,9 @@ class PrototypeRoutingBlock(nn.Module):
             )
         )
 
-        self.mlp = MetaFFN(
+        self.meta_ffn = MetaFFN(
             in_features=dim,
-            hidden_features=int(dim * mlp_ratio),
+            hidden_features=int(dim * meta_ffn_ratio),
             act_layer=act_layer,
             drop=drop,
             mid_conv=True
@@ -593,7 +589,7 @@ class PrototypeRoutingBlock(nn.Module):
     def forward(self, x):
         x = x + self.drop_path(self.scale1(self.token_mixer(x)))
 
-        x = x + self.drop_path(self.scale2(self.mlp(x)))
+        x = x + self.drop_path(self.scale2(self.meta_ffn(x)))
 
         return x
 
@@ -603,7 +599,7 @@ class LocalMixBlock(nn.Module):
     def __init__(
             self,
             dim: int,
-            mlp_ratio: float = 4.0,
+            meta_ffn_ratio: float = 4.0,
             drop: float = 0.0,
             drop_path: float = 0.0,
             act_layer=nn.GELU,
@@ -629,9 +625,9 @@ class LocalMixBlock(nn.Module):
             )
         )
 
-        self.mlp = MetaFFN(
+        self.meta_ffn = MetaFFN(
             in_features=dim,
-            hidden_features=int(dim * mlp_ratio),
+            hidden_features=int(dim * meta_ffn_ratio),
             act_layer=act_layer,
             drop=drop,
             mid_conv=True
@@ -646,7 +642,7 @@ class LocalMixBlock(nn.Module):
     def forward(self, x):
         x = x + self.drop_path(self.scale1(self.local_mixer(x)))
 
-        x = x + self.drop_path(self.scale2(self.mlp(x)))
+        x = x + self.drop_path(self.scale2(self.meta_ffn(x)))
 
         return x
 
@@ -896,7 +892,7 @@ def build_stage(
         else:
             current_drop_path = (drop_path_rate * global_block_index / (total_blocks - 1))
 
-        mlp_ratio = expansion_ratios[str(stage_index)][block_index]
+        meta_ffn_ratio = expansion_ratios[str(stage_index)][block_index]
 
         # Reserve the last prototype_blocks positions of stages 3 and 4 for ACPRM.
         use_prototype_routing = (stage_index >= 2 and block_index >= num_blocks - prototype_blocks)
@@ -904,7 +900,7 @@ def build_stage(
         if use_prototype_routing:
             block = PrototypeRoutingBlock(
                 dim=dim,
-                mlp_ratio=mlp_ratio,
+                meta_ffn_ratio=meta_ffn_ratio,
                 num_routes=num_routes,
                 drop=drop_rate,
                 drop_path=current_drop_path,
@@ -916,7 +912,7 @@ def build_stage(
         else:
             block = LocalMixBlock(
                 dim=dim,
-                mlp_ratio=mlp_ratio,
+                meta_ffn_ratio=meta_ffn_ratio,
                 drop=drop_rate,
                 drop_path=current_drop_path,
                 act_layer=act_layer,
@@ -967,7 +963,7 @@ class SmokeDetector(nn.Module):
         # Apply RHASR to the stem output before stage 1.
         self.region_router = RHASRBlock(
             dim=embed_dims[0],
-            mlp_ratio=4.0,
+            meta_ffn_ratio=4.0,
             drop=drop_rate,
             drop_path=0.0,
             act_layer=act_layer,
