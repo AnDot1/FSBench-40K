@@ -59,7 +59,7 @@ except ImportError:
             return function
 
 
-# MLP expansion ratios in block order within each stage (Table B1).
+# MetaFFN expansion ratios in block order within each stage (Table B1).
 EXPANSION_RATIOS = {
     "0": [4, 4, 4, 4],
     "1": [4, 4, 4, 4],
@@ -134,7 +134,7 @@ def stem(in_channels: int, out_channels: int, act_layer=nn.GELU):
     )
 
 
-class Mlp(nn.Module):
+class MetaFFN(nn.Module):
     def __init__(
             self,
             in_features: int,
@@ -188,6 +188,10 @@ class Mlp(nn.Module):
         x = self.drop(x)
 
         return x
+
+
+# Backward compatibility for imports and full-model checkpoints.
+Mlp = MetaFFN
 
 
 class DownsampleEmbedding(nn.Module):
@@ -389,7 +393,7 @@ class RHASRBlock(nn.Module):
 
         self.router = (RegionHeterogeneityAwareScaleRouting(dim=dim, act_layer=act_layer, layer_scale_init_value=1e-3))
 
-        self.mlp = Mlp(
+        self.mlp = MetaFFN(
             in_features=dim,
             hidden_features=int(dim * mlp_ratio),
             act_layer=act_layer,
@@ -572,7 +576,7 @@ class PrototypeRoutingBlock(nn.Module):
             )
         )
 
-        self.mlp = Mlp(
+        self.mlp = MetaFFN(
             in_features=dim,
             hidden_features=int(dim * mlp_ratio),
             act_layer=act_layer,
@@ -625,7 +629,7 @@ class LocalMixBlock(nn.Module):
             )
         )
 
-        self.mlp = Mlp(
+        self.mlp = MetaFFN(
             in_features=dim,
             hidden_features=int(dim * mlp_ratio),
             act_layer=act_layer,
